@@ -80,7 +80,19 @@ Formato: data — titolo, poi Perché / Come / Note.
 
 Descrizione del bonifico al checkout riscritta in WooCommerce → Pagamenti. Verificato con l'ordine di prova #5084: una sola email al cliente con le coordinate, più l'avviso "Nuovo ordine" all'amministratore.
 
-**Note**: come per `apache-mpm.conf`, il file sull'host va aggiornato a mano dopo ogni modifica nel repository (WinSCP → `/opt/paglias-site/wordpress/wp-content/themes/astra-child/`). Il file precedente è rimasto sul server come `functions.php.bak`. Il tema child non viene toccato dagli aggiornamenti di Astra. MailPoet era già configurato e pagato. Dettagli e valori dei record in [domini-hosting.md](./domini-hosting.md#record-per-linvio-email-di-wordpress-mailpoet). Procedura in [backup-restore.md](./backup-restore.md#scaricare-un-backup-sul-pc).
+**Note**: come per `apache-mpm.conf`, il file sull'host va aggiornato a mano dopo ogni modifica nel repository (WinSCP → `/opt/paglias-site/wordpress/wp-content/themes/astra-child/`). Il file precedente è rimasto sul server come `functions.php.bak`. Il tema child non viene toccato dagli aggiornamenti di Astra.
+
+---
+
+## 2026-12-05 — Tabellone della lotteria generato dagli ordini
+
+**Perché**: il tabellone (numeri 1-90 con il cognome di chi li ha presi) era tenuto a mano in un Excel (`Dropbox\Privato\Arvedi\Lotto\LottoAAAA_MM.xlsx`), esportato in PDF e caricato nella pagina pubblica "Tabellone" con lo shortcode `pdfjs-viewer`. Gli ordini WooCommerce contengono gli stessi dati: ricostruendo Pasqua 2026 dagli ordini coincidono 88 numeri su 90 (gli altri due erano venduti a mano).
+
+**Come**: plugin `paglias-tabellone`, versionato in `paglias-website/paglias-tabellone/`, caricato a mano in `wp-content/plugins/`:
+- shortcode `[paglias_tabellone]` (o `nomi="no"`) per la pagina pubblica, aggiornato a ogni ordine;
+- pagina WooCommerce → Tabellone: titolo, premio, ruota, data, data di inizio vendita (gli ordini precedenti restano fuori), numero estratto in giallo, pulsante di stampa in A4 orizzontale, riepilogo "Soldi" per persona.
+
+**Note**: i numeri venduti fuori dal sito vanno registrati come ordine manuale (WooCommerce → Ordini → Aggiungi ordine), così il sito resta l'unica fonte. Il plugin non sa chi ha pagato: per ora mostra solo quanto deve ciascuno. MailPoet era già configurato e pagato. Dettagli e valori dei record in [domini-hosting.md](./domini-hosting.md#record-per-linvio-email-di-wordpress-mailpoet). Procedura in [backup-restore.md](./backup-restore.md#scaricare-un-backup-sul-pc).
 
 ---
 
