@@ -63,7 +63,24 @@ Formato: data — titolo, poi Perché / Come / Note.
 - MailPoet → Impostazioni → Avanzate: attivato l'invio di tutte le email del sito tramite MailPoet (prima lo usava solo per le newsletter)
 - Ricreati nel DNS Ionos `mailpoet1._domainkey`, `mailpoet2._domainkey` (CNAME) e `_mailpoet` (TXT), con i valori che MailPoet conservava; dominio riverificato con esito ok
 
-**Note**: alternativa scartata: plugin SMTP con Gmail. MailPoet era già configurato e pagato. Dettagli e valori dei record in [domini-hosting.md](./domini-hosting.md#record-per-linvio-email-di-wordpress-mailpoet). Procedura in [backup-restore.md](./backup-restore.md#scaricare-un-backup-sul-pc).
+**Note**: alternativa scartata: plugin SMTP con Gmail.
+
+---
+
+## 2026-12-05 — Ordini della lotteria completati subito, IBAN nell'email di conferma
+
+**Perché**: i numeri della lotteria si vendono sulla fiducia: il numero è del cliente appena ordina, il bonifico arriva dopo. Il tema child completava gli ordini sull'hook `woocommerce_thankyou`, quindi:
+- l'ordine nasceva "in sospeso" e partiva l'email "in sospeso finché non confermiamo il pagamento", falsa per questo negozio;
+- il completamento scattava solo se il cliente vedeva la pagina di ringraziamento;
+- le coordinate bancarie non arrivavano in nessuna email, perché WooCommerce le mette solo negli ordini in sospeso e l'email partiva quando l'ordine era già completato.
+
+**Come**: nuovo `functions.php` del tema child, versionato in `paglias-website/astra-child/functions.php`:
+- i filtri `woocommerce_bacs_process_payment_order_status` e `woocommerce_cod_process_payment_order_status` creano l'ordine già "completato" al checkout: il cliente riceve una sola email, "ordine completato";
+- la funzione `paglias_bacs_details_in_email` aggiunge intestatario, banca, IBAN, BIC e causale "Ordine n. …" nell'email al cliente quando paga con bonifico.
+
+Descrizione del bonifico al checkout riscritta in WooCommerce → Pagamenti. Verificato con l'ordine di prova #5084: una sola email al cliente con le coordinate, più l'avviso "Nuovo ordine" all'amministratore.
+
+**Note**: come per `apache-mpm.conf`, il file sull'host va aggiornato a mano dopo ogni modifica nel repository (WinSCP → `/opt/paglias-site/wordpress/wp-content/themes/astra-child/`). Il file precedente è rimasto sul server come `functions.php.bak`. Il tema child non viene toccato dagli aggiornamenti di Astra. MailPoet era già configurato e pagato. Dettagli e valori dei record in [domini-hosting.md](./domini-hosting.md#record-per-linvio-email-di-wordpress-mailpoet). Procedura in [backup-restore.md](./backup-restore.md#scaricare-un-backup-sul-pc).
 
 ---
 
