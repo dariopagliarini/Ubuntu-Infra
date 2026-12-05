@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Paglias Tabellone
  * Description: Tabellone della lotteria (numeri 1-90) costruito in tempo reale dagli ordini WooCommerce. Shortcode [paglias_tabellone] per la pagina pubblica, pagina WooCommerce → Tabellone per impostazioni, stampa in PDF e riepilogo dei soldi.
- * Version: 1.1.1
+ * Version: 1.2.0
  * Author: Dario Pagliarini
  * Requires Plugins: woocommerce
  * Text Domain: paglias-tabellone
@@ -173,7 +173,7 @@ foreach ( array( 'woocommerce_new_order', 'woocommerce_update_order', 'woocommer
 
 function paglias_tab_css() {
 	return '
-.ptab{font-family:"Comic Sans MS","Comic Neue","Chalkboard SE",cursive;color:#000;background:#fff;max-width:1100px;margin:0 auto;padding:16px;box-sizing:border-box}
+.ptab{font-family:"Segoe UI",system-ui,-apple-system,Roboto,"Helvetica Neue",Arial,sans-serif;color:#000;background:#fff;max-width:1100px;margin:0 auto;padding:16px;box-sizing:border-box}
 .ptab-scroll{overflow-x:auto}
 .ptab-testa{display:grid;grid-template-columns:1fr 2fr 1fr;align-items:start;margin-bottom:12px}
 .ptab-premio{font-size:18px;line-height:1.3}
@@ -183,7 +183,7 @@ function paglias_tab_css() {
 .ptab table{border-collapse:collapse;width:100%;min-width:640px;table-layout:fixed;border:2px solid #000}
 .ptab td{border:1px solid #000;text-align:center;vertical-align:top;height:62px;padding:4px 2px;overflow:hidden}
 .ptab .n{display:block;font-size:28px;font-weight:bold;line-height:1.1}
-.ptab .nome{display:block;font-size:15px;line-height:1.2;word-break:break-word}
+.ptab .nome{display:block;font-size:14px;font-weight:600;line-height:1.2;word-break:break-word}
 .ptab td.estratto{background:#ff0}
 .ptab-piede{text-align:center;font-size:17px;font-weight:bold;margin-top:14px}
 .ptab-piede u{padding:0 12px;font-size:19px}
@@ -197,7 +197,7 @@ function paglias_tab_css() {
 .ptab table{min-width:0}
 .ptab td{height:14mm;padding:1mm 1px}
 .ptab .n{font-size:20pt}
-.ptab .nome{font-size:9.5pt}
+.ptab .nome{font-size:10pt}
 .ptab td.estratto{-webkit-print-color-adjust:exact;print-color-adjust:exact}
 .ptab-piede{margin-top:3mm;font-size:13pt}
 }
