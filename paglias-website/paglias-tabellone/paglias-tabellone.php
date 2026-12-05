@@ -173,6 +173,19 @@ function paglias_tab_css() {
 .ptab-piede{text-align:center;font-size:17px;font-weight:bold;margin-top:14px}
 .ptab-piede u{padding:0 12px;font-size:19px}
 @media (max-width:700px){.ptab-titolo,.ptab-conteggio{font-size:20px}.ptab-premio{font-size:14px}}
+@media print{
+@page{size:A4 landscape;margin:8mm}
+.ptab{max-width:none;padding:0;break-inside:avoid;page-break-inside:avoid}
+.ptab-testa{margin-bottom:3mm}
+.ptab-titolo,.ptab-conteggio{font-size:22pt}
+.ptab-premio{font-size:13pt}
+.ptab table{min-width:0}
+.ptab td{height:14mm;padding:1mm 1px}
+.ptab .n{font-size:20pt}
+.ptab .nome{font-size:9.5pt}
+.ptab td.estratto{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.ptab-piede{margin-top:3mm;font-size:13pt}
+}
 ';
 }
 
@@ -339,13 +352,11 @@ function paglias_tab_pagina_admin() {
 		</div>
 	</div>
 	<style>
+		/* In stampa esce solo il tabellone: impostazioni e Soldi restano a video. */
 		@media print {
-			@page { size: A4 landscape; margin: 8mm; }
-			#adminmenumain, #wpadminbar, #wpfooter, .notice, .ptab-no-stampa, .wrap > h1 { display: none !important; }
-			#wpcontent, #wpbody-content { margin: 0 !important; padding: 0 !important; }
+			#adminmenumain, #wpadminbar, #wpfooter, .notice, .ptab-no-stampa, .wrap > h1, #screen-meta-links, .update-nag { display: none !important; }
+			#wpcontent, #wpbody-content, .wrap { margin: 0 !important; padding: 0 !important; }
 			html.wp-toolbar { padding-top: 0 !important; }
-			.ptab { max-width: none; padding: 0; }
-			.ptab td { height: 15mm; }
 		}
 	</style>
 	<?php
