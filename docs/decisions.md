@@ -42,6 +42,19 @@ Formato: data — titolo, poi Perché / Come / Note.
 
 ---
 
+## 2026-12-05 — Download dei backup Akeeba: percorso corretto e chiave per WinSCP
+
+**Perché**: la documentazione indicava i backup in `wp-content/uploads/akeebabackupwp/backup/`, cartella che non esiste; e WinSCP non riusciva ad autenticarsi perché la chiave autorizzata sulla VPS sta nell'agente SSH di 1Password, che WinSCP non sa usare.
+
+**Come**:
+- Verificato via SSH che Akeeba salva in `/opt/paglias-site/wordpress/wp-content/backups/`
+- Metodo consigliato: `scp vps:...` da PowerShell, che usa la chiave tramite 1Password
+- Per WinSCP: chiave "Dario IONOS" esportata da 1Password con passphrase, ricifrata con `ssh-keygen -p` (il cifrario usato da 1Password dà "unrecognised cipher name" in WinSCP), convertita in `.ppk`. Accesso WinSCP verificato; la password che chiede a ogni connessione è la passphrase scelta nell'esportazione da 1Password
+
+**Note**: `~/.ssh/id_ed25519` del PC non è autorizzata sulla VPS. Procedura in [backup-restore.md](./backup-restore.md#scaricare-un-backup-sul-pc).
+
+---
+
 ## 2026-09 — Isolamento di Traefik in uno stack dedicato + rete 'proxy' (attuazione)
 
 **Perché**: Traefik viveva dentro lo stack `webfeste`, accoppiando il ciclo di vita del reverse proxy a quello degli altri servizi applicativi. Un redeploy di `webfeste` per un bug in api/db rischiava di riavviare anche Traefik e portare giù tutti i siti serviti.

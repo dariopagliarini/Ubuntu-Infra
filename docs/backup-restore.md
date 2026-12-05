@@ -2,11 +2,23 @@
 
 ## Strumento di backup
 
-**Akeeba Backup for WordPress**, plugin installato su WordPress. Genera archivi (`.jpa` o `.zip`) salvati (di default) in:
+**Akeeba Backup for WordPress**, plugin installato su WordPress. Genera archivi `.jpa` (nome tipo `site-paglias.org-AAAAMMGG-HHMMSScet-<random>.jpa`) salvati in:
 ```
-wp-content/uploads/akeebabackupwp/backup/
+wp-content/backups/
 ```
-(percorso configurabile nelle impostazioni del plugin, sezione "Output Directory" — verificare che corrisponda).
+cioè sull'host `/opt/paglias-site/wordpress/wp-content/backups/` (verificato il 2026-12-05). Il percorso è configurabile nelle impostazioni del plugin, sezione "Output Directory": se un backup non si trova lì, controllare cosa c'è scritto in quel campo.
+
+## Scaricare un backup sul PC
+
+### Da PowerShell (nessuna configurazione)
+
+L'alias `vps` in `~/.ssh/config` (utente `root`) usa la chiave nell'agente SSH di 1Password (vedi [networking.md](./networking.md#accesso-ssh)), quindi basta:
+
+```powershell
+scp "vps:/opt/paglias-site/wordpress/wp-content/backups/*.jpa" $HOME\Downloads\
+```
+
+1Password chiede conferma all'uso della chiave. È il metodo consigliato: la chiave privata non esce mai da 1Password.
 
 ## Accesso ai file: bind mount + WinSCP
 
@@ -16,17 +28,35 @@ Il volume di WordPress è stato convertito da **volume Docker named** a **bind m
 - **Path nel container**: `/var/www/html`
 - **Permessi**: proprietario `33:33` (UID/GID di `www-data`, usato dall'immagine `wordpress:php8.3-apache`)
 
-### Configurazione WinSCP
+### Configurazione WinSCP (portable)
 
-- Protocollo: **SFTP**
-- Host: hostname/IP della VPS Ionos (o `festewebapp.ddnsfree.com`)
-- Utente: utente SSH esistente sull'host
-- Autenticazione: chiave privata (o password) salvata nel sito WinSCP
-- **Remote directory di default** (scheda Environment → Directories):
+WinSCP non legge `~/.ssh/config` né l'agente di 1Password: utente e chiave vanno impostati nel sito.
+
+- Protocollo: **SFTP**, porta 22
+- Host: `festewebapp.ddnsfree.com`
+- Utente: `root` (se il campo è vuoto WinSCP lo chiede a ogni accesso)
+- Password: vuota (il server accetta solo chiavi)
+- Avanzate → SSH → Autenticazione → **File della chiave privata**: `vps-ionos-root.ppk` (vedi sotto)
+- **Remote directory di default** (Avanzate → Ambiente → Cartelle):
   ```
-  /opt/paglias-site/wordpress/wp-content/uploads/akeebabackupwp/backup/
+  /opt/paglias-site/wordpress/wp-content/backups/
   ```
   così WinSCP apre già nella cartella dei backup.
+
+#### Preparare la chiave `.ppk`
+
+La chiave accettata dalla VPS è **"Dario IONOS"** (ED25519, `SHA256:VudJhn/4qgLpAnhUUTaA6D1FNy8+PgOP4FczbAd6Fvw`), conservata in 1Password. **Non** è `~/.ssh/id_ed25519`: quella viene rifiutata ("Il server ha rifiutato la chiave" / "No supported authentication methods available").
+
+1. In 1Password, voce "Dario IONOS" → esporta la chiave privata in formato **OpenSSH**, **con una passphrase** (mai in chiaro: dà accesso root). Salvarla come `vps-ionos-root`, fuori da `~/.ssh` per non confonderla con `id_ed25519`.
+2. Il file cifrato da 1Password usa un cifrario che WinSCP non conosce (errore *"unrecognised cipher name"*). Ricifrarlo con OpenSSH, che usa un cifrario compatibile:
+   ```powershell
+   ssh-keygen -p -f $HOME\Downloads\vps-ionos-root
+   ```
+   Chiede la passphrase attuale e la nuova (può essere la stessa).
+3. In WinSCP selezionare il file come chiave privata e accettare la conversione in `vps-ionos-root.ppk` (resta protetto dalla passphrase).
+4. Eliminare il file OpenSSH esportato (anche dal Cestino), tenere solo il `.ppk`.
+
+**Passphrase all'accesso**: a ogni connessione WinSCP chiede una password. È la **passphrase scelta nell'esportazione da 1Password** (riusata uguale in `ssh-keygen -p`), non una password dell'utente `root` sul server. Procedura verificata il 2026-12-05: accesso riuscito.
 
 ## Procedura di ripristino WordPress via Akeeba (in ambiente Docker)
 

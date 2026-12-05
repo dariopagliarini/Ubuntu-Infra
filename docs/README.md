@@ -4,7 +4,7 @@ Documentazione delle configurazioni e delle decisioni relative al server Ubuntu 
 
 ## Panoramica architettura
 
-- **Host**: VPS Ionos, Ubuntu 24.04, con Docker e Portainer
+- **Host**: VPS Ionos, Ubuntu 26.04 LTS, con Docker e Portainer
 - **Gestione container**: Portainer (deploy stack col metodo "Repository", puntando al repository GitHub `Ubuntu-Infra` per gli stack di infrastruttura pura, e al repository `WebFeste` per lo stack applicativo)
 - **Reverse proxy**: Traefik, in uno stack dedicato separato (`traefik`), isolato dagli altri stack tramite la rete Docker esterna condivisa `proxy`
 - **Certificati SSL**: gestiti da Traefik tramite Let's Encrypt (certresolver `le`)
@@ -28,7 +28,8 @@ Documentazione delle configurazioni e delle decisioni relative al server Ubuntu 
 ## Indice documenti
 
 - [networking.md](./networking.md) — reti Docker, Traefik, DNS, diagnostica routing/certificati
-- [backup-restore.md](./backup-restore.md) — backup e restore di WordPress (Akeeba), accesso via WinSCP, procedura di ripristino in Docker
+- [backup-restore.md](./backup-restore.md) — backup e restore di WordPress (Akeeba), download dei backup via `scp` o WinSCP, procedura di ripristino in Docker
+- [aggiornamenti.md](./aggiornamenti.md) — come controllare e applicare gli aggiornamenti di WordPress, immagini Docker e Ubuntu
 - [domini-hosting.md](./domini-hosting.md) — stato del consolidamento dominio / hosting / PEC
 - [decisions.md](./decisions.md) — log delle decisioni tecniche con motivazione
 

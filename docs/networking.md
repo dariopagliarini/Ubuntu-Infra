@@ -107,6 +107,10 @@ Lo stesso schema vale per qualsiasi altro servizio che non deve stare su interne
 
 L'host è raggiungibile via SSH (usato anche come base per l'accesso SFTP/WinSCP ai file di WordPress, per i comandi diagnostici Docker/curl usati nel troubleshooting di Traefik — vedi [backup-restore.md](./backup-restore.md) — e per i tunnel verso i servizi non pubblicati, vedi sopra).
 
+- **Utente**: `root` (alias `vps` in `~/.ssh/config`)
+- **Chiave accettata**: "Dario IONOS" (ED25519, `SHA256:VudJhn/4qgLpAnhUUTaA6D1FNy8+PgOP4FczbAd6Fvw`), che vive nell'**agente SSH di 1Password**, non in un file. `ssh`/`scp` la usano tramite l'agente; la chiave `~/.ssh/id_ed25519` del PC **non** è autorizzata sulla VPS.
+- I client che non parlano con l'agente di 1Password (WinSCP) hanno bisogno della chiave esportata in `.ppk`: procedura in [backup-restore.md](./backup-restore.md#preparare-la-chiave-ppk).
+
 ## Diagnostica Traefik/certificati — comandi utili
 
 ```bash
