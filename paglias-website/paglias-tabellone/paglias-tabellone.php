@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Paglias Tabellone
  * Description: Tabellone della lotteria (numeri 1-90) costruito in tempo reale dagli ordini WooCommerce. Shortcode [paglias_tabellone] per la pagina pubblica, pagina WooCommerce → Tabellone per impostazioni, stampa in PDF e riepilogo dei soldi.
- * Version: 1.1.0
+ * Version: 1.1.1
  * Author: Dario Pagliarini
  * Requires Plugins: woocommerce
  * Text Domain: paglias-tabellone
@@ -183,7 +183,7 @@ function paglias_tab_css() {
 .ptab table{border-collapse:collapse;width:100%;min-width:640px;table-layout:fixed;border:2px solid #000}
 .ptab td{border:1px solid #000;text-align:center;vertical-align:top;height:62px;padding:4px 2px;overflow:hidden}
 .ptab .n{display:block;font-size:28px;font-weight:bold;line-height:1.1}
-.ptab .nome{display:block;font-size:13px;line-height:1.2;word-break:break-word}
+.ptab .nome{display:block;font-size:15px;line-height:1.2;word-break:break-word}
 .ptab td.estratto{background:#ff0}
 .ptab-piede{text-align:center;font-size:17px;font-weight:bold;margin-top:14px}
 .ptab-piede u{padding:0 12px;font-size:19px}
