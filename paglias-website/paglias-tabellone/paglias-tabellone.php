@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Paglias Tabellone
  * Description: Tabellone della lotteria (numeri 1-90) costruito in tempo reale dagli ordini WooCommerce. Shortcode [paglias_tabellone] per la pagina pubblica, pagina WooCommerce → Tabellone per impostazioni, stampa in PDF e riepilogo dei soldi.
- * Version: 1.3.0
+ * Version: 1.4.0
  * Author: Dario Pagliarini
  * Requires Plugins: woocommerce
  * Text Domain: paglias-tabellone
@@ -176,10 +176,10 @@ function paglias_tab_css() {
 .ptab{font-family:"Segoe UI",system-ui,-apple-system,Roboto,"Helvetica Neue",Arial,sans-serif;color:#000;background:#fff;max-width:1100px;margin:0 auto;padding:16px;box-sizing:border-box}
 .ptab-scroll{overflow-x:auto}
 .ptab-testa{display:grid;grid-template-columns:1fr 2fr 1fr;align-items:start;margin-bottom:12px}
-.ptab-premio{font-size:18px;line-height:1.3}
-.ptab-premio u{font-size:15px}
+.ptab-premio{font-size:17px;font-weight:600;line-height:1.3}
+.ptab-premio-nome{display:block;font-size:27px;font-weight:800;margin-top:2px}
 .ptab-titolo{text-align:center;font-size:30px;font-weight:bold;line-height:1.25}
-.ptab-conteggio{text-align:right;font-size:30px;font-weight:bold}
+.ptab-conteggio{text-align:right;font-size:15px;color:#8c8c8c}
 .ptab table{border-collapse:collapse;width:100%;min-width:640px;table-layout:fixed;border:2px solid #000}
 .ptab td{border:1px solid #000;text-align:center;vertical-align:top;height:62px;padding:4px 2px;overflow:hidden}
 .ptab .n{display:block;font-size:28px;font-weight:bold;line-height:1.1}
@@ -187,13 +187,15 @@ function paglias_tab_css() {
 .ptab td.estratto{background:#ff0}
 .ptab-piede{text-align:center;font-size:21px;font-weight:600;margin-top:18px;line-height:1.9}
 .ptab-evid{display:inline-block;font-size:28px;font-weight:800;background:#ffe600;border:2px solid #000;border-radius:6px;padding:0 12px;margin:0 6px;line-height:1.35;-webkit-print-color-adjust:exact;print-color-adjust:exact}
-@media (max-width:700px){.ptab-titolo,.ptab-conteggio{font-size:20px}.ptab-premio{font-size:14px}}
+@media (max-width:700px){.ptab-titolo{font-size:20px}.ptab-premio{font-size:13px}.ptab-premio-nome{font-size:18px}.ptab-conteggio{font-size:12px}}
 @media print{
 @page{size:A4 landscape;margin:8mm}
 .ptab{max-width:none;padding:0;break-inside:avoid;page-break-inside:avoid}
 .ptab-testa{margin-bottom:3mm}
-.ptab-titolo,.ptab-conteggio{font-size:22pt}
-.ptab-premio{font-size:13pt}
+.ptab-titolo{font-size:22pt}
+.ptab-conteggio{font-size:10pt}
+.ptab-premio{font-size:12pt}
+.ptab-premio-nome{font-size:19pt}
 .ptab table{min-width:0}
 .ptab td{height:14mm;padding:1mm 1px}
 .ptab .n{font-size:20pt}
@@ -217,7 +219,7 @@ function paglias_tab_html( $mostra_nomi = true, $imp = null ) {
 	ob_start();
 	echo '<style>' . paglias_tab_css() . '</style>'; // phpcs:ignore WordPress.Security.EscapeOutput
 	echo '<div class="ptab"><div class="ptab-testa">';
-	echo '<div class="ptab-premio"><u>1° ed unico premio</u>:<br>' . esc_html( $imp['premio'] ) . '</div>';
+	echo '<div class="ptab-premio"><u>1° ed unico premio</u>:<span class="ptab-premio-nome">' . esc_html( $imp['premio'] ) . '</span></div>';
 	echo '<div class="ptab-titolo">' . esc_html( $imp['gruppo'] ) . '<br>' . esc_html( $imp['titolo'] ) . '</div>';
 	echo '<div class="ptab-conteggio">' . count( $numeri ) . '/90</div>';
 	echo '</div><div class="ptab-scroll"><table>';
