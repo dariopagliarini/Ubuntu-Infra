@@ -51,7 +51,19 @@ Formato: data — titolo, poi Perché / Come / Note.
 - Metodo consigliato: `scp vps:...` da PowerShell, che usa la chiave tramite 1Password
 - Per WinSCP: chiave "Dario IONOS" esportata da 1Password con passphrase, ricifrata con `ssh-keygen -p` (il cifrario usato da 1Password dà "unrecognised cipher name" in WinSCP), convertita in `.ppk`. Accesso WinSCP verificato; la password che chiede a ogni connessione è la passphrase scelta nell'esportazione da 1Password
 
-**Note**: `~/.ssh/id_ed25519` del PC non è autorizzata sulla VPS. Procedura in [backup-restore.md](./backup-restore.md#scaricare-un-backup-sul-pc).
+**Note**: `~/.ssh/id_ed25519` del PC non è autorizzata sulla VPS.
+
+---
+
+## 2026-12-05 — Email del sito inviate tramite MailPoet
+
+**Perché**: controllando il negozio prima della vendita dei biglietti del cesto natalizio è emerso che il container `wordpress:php8.3-apache` non ha `sendmail`: le email di WooCommerce (conferme d'ordine, coordinate del bonifico) fallivano in silenzio. Su TopHost l'hosting forniva l'invio di posta, nel container no. In più i record DNS di autenticazione di MailPoet erano andati persi nel trasferimento del DNS da TopHost a Ionos.
+
+**Come**:
+- MailPoet → Impostazioni → Avanzate: attivato l'invio di tutte le email del sito tramite MailPoet (prima lo usava solo per le newsletter)
+- Ricreati nel DNS Ionos `mailpoet1._domainkey`, `mailpoet2._domainkey` (CNAME) e `_mailpoet` (TXT), con i valori che MailPoet conservava; dominio riverificato con esito ok
+
+**Note**: alternativa scartata: plugin SMTP con Gmail. MailPoet era già configurato e pagato. Dettagli e valori dei record in [domini-hosting.md](./domini-hosting.md#record-per-linvio-email-di-wordpress-mailpoet). Procedura in [backup-restore.md](./backup-restore.md#scaricare-un-backup-sul-pc).
 
 ---
 
