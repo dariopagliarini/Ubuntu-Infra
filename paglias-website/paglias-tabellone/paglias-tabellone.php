@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Paglias Tabellone
  * Description: Tabellone della lotteria (numeri 1-90) costruito in tempo reale dagli ordini WooCommerce. Shortcode [paglias_tabellone] per la pagina pubblica, pagina WooCommerce → Tabellone per impostazioni, stampa in PDF e riepilogo dei soldi.
- * Version: 1.0.0
+ * Version: 1.1.0
  * Author: Dario Pagliarini
  * Requires Plugins: woocommerce
  * Text Domain: paglias-tabellone
@@ -14,6 +14,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 const PAGLIAS_TAB_OPTION = 'paglias_tabellone';
 const PAGLIAS_TAB_STATI  = array( 'wc-completed', 'wc-processing', 'wc-on-hold' );
+
+// Meta dell'ordine con data e ora in cui e' stato segnato come pagato (vuoto = da pagare).
+const PAGLIAS_TAB_META_PAGATO = '_paglias_pagato';
 
 /**
  * Impostazioni della lotteria in corso, con i valori di partenza.
@@ -52,7 +55,7 @@ function paglias_tab_maiuscole( $testo ) {
  * @return array{numeri: array, persone: array}
  */
 function paglias_tab_dati( $inizio_vendita ) {
-	$chiave = 'paglias_tab_' . md5( $inizio_vendita . '|' . get_option( 'paglias_tab_versione', 1 ) );
+	$chiave = 'paglias_tab_' . md5( '1.1.0|' . $inizio_vendita . '|' . get_option( 'paglias_tab_versione', 1 ) );
 	$dati   = get_transient( $chiave );
 	if ( is_array( $dati ) ) {
 		return $dati;
@@ -99,18 +102,30 @@ function paglias_tab_dati( $inizio_vendita ) {
 
 		if ( ! isset( $persone[ $chi ] ) ) {
 			$persone[ $chi ] = array(
-				'nome'   => trim( $cognome . ' ' . $nome ),
-				'email'  => $email,
-				'numeri' => array(),
-				'totale' => 0.0,
-				'metodi' => array(),
-				'ordini' => array(),
+				'nome'    => trim( $cognome . ' ' . $nome ),
+				'email'   => $email,
+				'numeri'  => array(),
+				'valore'  => 0.0, // prezzo pieno dei numeri
+				'totale'  => 0.0, // quanto deve davvero, sconti inclusi
+				'pagato'  => 0.0,
+				'metodi'  => array(),
+				'ordini'  => array(),
 			);
 		}
+		$totale  = (float) $ordine->get_total();
+		$pagato  = (string) $ordine->get_meta( PAGLIAS_TAB_META_PAGATO );
+		sort( $presi );
 		$persone[ $chi ]['numeri']   = array_merge( $persone[ $chi ]['numeri'], $presi );
-		$persone[ $chi ]['totale']  += (float) $ordine->get_total();
+		$persone[ $chi ]['valore']  += (float) $ordine->get_subtotal();
+		$persone[ $chi ]['totale']  += $totale;
+		$persone[ $chi ]['pagato']  += '' !== $pagato ? $totale : 0.0;
 		$persone[ $chi ]['metodi'][] = $ordine->get_payment_method_title();
-		$persone[ $chi ]['ordini'][] = $ordine->get_id();
+		$persone[ $chi ]['ordini'][] = array(
+			'id'     => $ordine->get_id(),
+			'numeri' => $presi,
+			'totale' => $totale,
+			'pagato' => $pagato,
+		);
 	}
 
 	// Etichetta sotto il numero: il cognome, con l'iniziale del nome quando
@@ -263,8 +278,60 @@ function paglias_tab_salva() {
 	return true;
 }
 
+/**
+ * Segna come pagati (o da pagare) uno o piu' ordini, dalla tabella Soldi.
+ * Lascia una nota nell'ordine, cosi' resta la cronologia.
+ */
+function paglias_tab_segna_pagamento() {
+	if ( ! isset( $_POST['paglias_tab_pagamento'] ) || ! current_user_can( 'manage_woocommerce' ) ) {
+		return '';
+	}
+	check_admin_referer( 'paglias_tab_pagamento', 'paglias_tab_pagamento' );
+	$pagato = ! empty( $_POST['pagato'] );
+	$ids    = array_filter( array_map( 'absint', explode( ',', sanitize_text_field( wp_unslash( $_POST['ordini'] ?? '' ) ) ) ) );
+	$fatti  = array();
+	foreach ( $ids as $id ) {
+		$ordine = wc_get_order( $id );
+		if ( ! $ordine ) {
+			continue;
+		}
+		$gia = '' !== (string) $ordine->get_meta( PAGLIAS_TAB_META_PAGATO );
+		if ( $pagato && ! $gia ) {
+			$ordine->update_meta_data( PAGLIAS_TAB_META_PAGATO, current_time( 'mysql' ) );
+			$ordine->add_order_note( 'Pagamento ricevuto (segnato dal Tabellone).', false, true );
+		} elseif ( ! $pagato && $gia ) {
+			$ordine->delete_meta_data( PAGLIAS_TAB_META_PAGATO );
+			$ordine->add_order_note( 'Pagamento tolto: di nuovo da pagare (dal Tabellone).', false, true );
+		} else {
+			continue;
+		}
+		$ordine->save();
+		$fatti[] = '#' . $id;
+	}
+	paglias_tab_svuota_cache();
+	if ( ! $fatti ) {
+		return '';
+	}
+	return ( $pagato ? 'Segnati come pagati: ' : 'Tornati da pagare: ' ) . implode( ', ', $fatti ) . '.';
+}
+
+/**
+ * Pulsante che segna pagati o da pagare gli ordini indicati.
+ */
+function paglias_tab_pulsante_pagamento( array $ids, $pagato, $testo, $classe = 'button button-small' ) {
+	?>
+	<form method="post" style="display:inline;margin:0">
+		<?php wp_nonce_field( 'paglias_tab_pagamento', 'paglias_tab_pagamento' ); ?>
+		<input type="hidden" name="ordini" value="<?php echo esc_attr( implode( ',', $ids ) ); ?>">
+		<input type="hidden" name="pagato" value="<?php echo $pagato ? '1' : ''; ?>">
+		<button type="submit" class="<?php echo esc_attr( $classe ); ?>"><?php echo esc_html( $testo ); ?></button>
+	</form>
+	<?php
+}
+
 function paglias_tab_pagina_admin() {
-	$salvato = paglias_tab_salva();
+	$messaggio = paglias_tab_segna_pagamento();
+	$salvato   = paglias_tab_salva();
 	$imp     = paglias_tab_impostazioni();
 	$dati    = paglias_tab_dati( $imp['inizio_vendita'] );
 	$campi   = array(
@@ -281,6 +348,9 @@ function paglias_tab_pagina_admin() {
 		<h1>Tabellone</h1>
 		<?php if ( $salvato ) : ?>
 			<div class="notice notice-success is-dismissible"><p>Impostazioni salvate.</p></div>
+		<?php endif; ?>
+		<?php if ( $messaggio ) : ?>
+			<div class="notice notice-success is-dismissible"><p><?php echo esc_html( $messaggio ); ?></p></div>
 		<?php endif; ?>
 
 		<div class="ptab-no-stampa">
@@ -319,35 +389,86 @@ function paglias_tab_pagina_admin() {
 			<?php if ( ! $dati['persone'] ) : ?>
 				<p>Nessun ordine dal <?php echo esc_html( $imp['inizio_vendita'] ); ?>.</p>
 			<?php else : ?>
-				<table class="widefat striped">
-					<thead><tr><th>Persona</th><th>Email</th><th>Numeri</th><th style="text-align:right">Quanti</th><th style="text-align:right">Da pagare</th><th>Pagamento</th><th>Ordini</th></tr></thead>
+				<?php
+				$tot = array( 'numeri' => 0, 'valore' => 0.0, 'totale' => 0.0, 'pagato' => 0.0 );
+				foreach ( $dati['persone'] as $p ) {
+					$tot['numeri'] += count( $p['numeri'] );
+					$tot['valore'] += $p['valore'];
+					$tot['totale'] += $p['totale'];
+					$tot['pagato'] += $p['pagato'];
+				}
+				$num = 'style="text-align:right;white-space:nowrap"';
+				?>
+				<p>
+					Incassato <strong><?php echo wp_kses_post( wc_price( $tot['pagato'] ) ); ?></strong>
+					su <?php echo wp_kses_post( wc_price( $tot['totale'] ) ); ?>
+					· da incassare <strong><?php echo wp_kses_post( wc_price( $tot['totale'] - $tot['pagato'] ) ); ?></strong>
+					· omaggi a carico tuo <strong><?php echo wp_kses_post( wc_price( $tot['valore'] - $tot['totale'] ) ); ?></strong>
+				</p>
+				<table class="widefat striped ptab-soldi">
+					<thead><tr>
+						<th>Persona</th><th>Numeri</th><th <?php echo $num; ?>>Quanti</th>
+						<th <?php echo $num; ?>>Valore</th><th <?php echo $num; ?>>Omaggio</th><th <?php echo $num; ?>>Da pagare</th>
+						<th>Pagamento</th><th>Ordini</th><th>Stato</th>
+					</tr></thead>
 					<tbody>
 					<?php
-					$tot_numeri = 0;
-					$tot_euro   = 0.0;
 					foreach ( $dati['persone'] as $p ) :
-						$tot_numeri += count( $p['numeri'] );
-						$tot_euro   += $p['totale'];
+						$residuo    = round( $p['totale'] - $p['pagato'], 2 );
+						$da_pagare  = wp_list_pluck( array_filter( $p['ordini'], fn( $o ) => '' === $o['pagato'] ), 'id' );
 						?>
-						<tr>
-							<td><?php echo esc_html( $p['nome'] ); ?></td>
-							<td><?php echo esc_html( $p['email'] ); ?></td>
+						<tr class="<?php echo $residuo > 0 ? 'ptab-aperto' : 'ptab-chiuso'; ?>">
+							<td><strong><?php echo esc_html( $p['nome'] ); ?></strong><br><small><?php echo esc_html( $p['email'] ); ?></small></td>
 							<td><?php echo esc_html( implode( ', ', $p['numeri'] ) ); ?></td>
-							<td style="text-align:right"><?php echo count( $p['numeri'] ); ?></td>
-							<td style="text-align:right"><?php echo wp_kses_post( wc_price( $p['totale'] ) ); ?></td>
+							<td <?php echo $num; ?>><?php echo count( $p['numeri'] ); ?></td>
+							<td <?php echo $num; ?>><?php echo wp_kses_post( wc_price( $p['valore'] ) ); ?></td>
+							<td <?php echo $num; ?>><?php echo $p['valore'] > $p['totale'] ? wp_kses_post( wc_price( $p['valore'] - $p['totale'] ) ) : ''; ?></td>
+							<td <?php echo $num; ?>><?php echo wp_kses_post( wc_price( $p['totale'] ) ); ?></td>
 							<td><?php echo esc_html( implode( ', ', $p['metodi'] ) ); ?></td>
 							<td>
-								<?php
-								foreach ( $p['ordini'] as $id ) {
-									echo '<a href="' . esc_url( admin_url( 'post.php?post=' . $id . '&action=edit' ) ) . '">#' . (int) $id . '</a> ';
-								}
-								?>
+								<?php foreach ( $p['ordini'] as $o ) : ?>
+									<div class="ptab-ordine">
+										<a href="<?php echo esc_url( admin_url( 'post.php?post=' . $o['id'] . '&action=edit' ) ); ?>">#<?php echo (int) $o['id']; ?></a>
+										<?php echo wp_kses_post( wc_price( $o['totale'] ) ); ?>
+										<?php if ( '' !== $o['pagato'] ) : ?>
+											<span class="ptab-ok" title="<?php echo esc_attr( 'Segnato il ' . mysql2date( 'd/m/Y H:i', $o['pagato'] ) ); ?>">✔ pagato</span>
+											<?php paglias_tab_pulsante_pagamento( array( $o['id'] ), false, 'annulla', 'button-link' ); ?>
+										<?php else : ?>
+											<?php paglias_tab_pulsante_pagamento( array( $o['id'] ), true, 'Pagato' ); ?>
+										<?php endif; ?>
+									</div>
+								<?php endforeach; ?>
+							</td>
+							<td>
+								<?php if ( $residuo <= 0 ) : ?>
+									<span class="ptab-ok">✔ Saldato</span>
+								<?php else : ?>
+									<span class="ptab-ko">Deve <?php echo wp_kses_post( wc_price( $residuo ) ); ?></span>
+									<?php if ( count( $p['ordini'] ) > 1 && count( $da_pagare ) > 1 ) : ?>
+										<br><?php paglias_tab_pulsante_pagamento( $da_pagare, true, 'Tutto pagato' ); ?>
+									<?php endif; ?>
+								<?php endif; ?>
 							</td>
 						</tr>
 					<?php endforeach; ?>
 					</tbody>
-					<tfoot><tr><th colspan="3">Totale</th><th style="text-align:right"><?php echo (int) $tot_numeri; ?></th><th style="text-align:right"><?php echo wp_kses_post( wc_price( $tot_euro ) ); ?></th><th colspan="2"></th></tr></tfoot>
+					<tfoot><tr>
+						<th colspan="2">Totale</th>
+						<th <?php echo $num; ?>><?php echo (int) $tot['numeri']; ?></th>
+						<th <?php echo $num; ?>><?php echo wp_kses_post( wc_price( $tot['valore'] ) ); ?></th>
+						<th <?php echo $num; ?>><?php echo wp_kses_post( wc_price( $tot['valore'] - $tot['totale'] ) ); ?></th>
+						<th <?php echo $num; ?>><?php echo wp_kses_post( wc_price( $tot['totale'] ) ); ?></th>
+						<th colspan="2"></th>
+						<th>Incassato <?php echo wp_kses_post( wc_price( $tot['pagato'] ) ); ?></th>
+					</tr></tfoot>
 				</table>
+				<style>
+					.ptab-soldi td { vertical-align: top; }
+					.ptab-soldi .ptab-ordine { white-space: nowrap; margin-bottom: 4px; }
+					.ptab-soldi .ptab-ok { color: #008a20; font-weight: 600; }
+					.ptab-soldi .ptab-ko { color: #b32d2e; font-weight: 600; }
+					.ptab-soldi tr.ptab-chiuso td { opacity: .75; }
+				</style>
 			<?php endif; ?>
 		</div>
 	</div>
