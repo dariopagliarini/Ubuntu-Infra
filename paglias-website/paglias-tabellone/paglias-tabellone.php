@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Paglias Tabellone
  * Description: Tabellone della lotteria (numeri 1-90) costruito in tempo reale dagli ordini WooCommerce. Shortcode [paglias_tabellone] per la pagina pubblica, pagina WooCommerce → Tabellone per impostazioni, stampa in PDF e riepilogo dei soldi.
- * Version: 1.2.0
+ * Version: 1.3.0
  * Author: Dario Pagliarini
  * Requires Plugins: woocommerce
  * Text Domain: paglias-tabellone
@@ -185,8 +185,8 @@ function paglias_tab_css() {
 .ptab .n{display:block;font-size:28px;font-weight:bold;line-height:1.1}
 .ptab .nome{display:block;font-size:14px;font-weight:600;line-height:1.2;word-break:break-word}
 .ptab td.estratto{background:#ff0}
-.ptab-piede{text-align:center;font-size:17px;font-weight:bold;margin-top:14px}
-.ptab-piede u{padding:0 12px;font-size:19px}
+.ptab-piede{text-align:center;font-size:21px;font-weight:600;margin-top:18px;line-height:1.9}
+.ptab-evid{display:inline-block;font-size:28px;font-weight:800;background:#ffe600;border:2px solid #000;border-radius:6px;padding:0 12px;margin:0 6px;line-height:1.35;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 @media (max-width:700px){.ptab-titolo,.ptab-conteggio{font-size:20px}.ptab-premio{font-size:14px}}
 @media print{
 @page{size:A4 landscape;margin:8mm}
@@ -199,7 +199,8 @@ function paglias_tab_css() {
 .ptab .n{font-size:20pt}
 .ptab .nome{font-size:10pt}
 .ptab td.estratto{-webkit-print-color-adjust:exact;print-color-adjust:exact}
-.ptab-piede{margin-top:3mm;font-size:13pt}
+.ptab-piede{margin-top:3mm;font-size:14pt;line-height:1.6}
+.ptab-evid{font-size:19pt;padding:0 8px}
 }
 ';
 }
@@ -231,7 +232,7 @@ function paglias_tab_html( $mostra_nomi = true, $imp = null ) {
 		echo '</tr>';
 	}
 	echo '</table></div>';
-	echo '<div class="ptab-piede">1° numero estratto sulla ruota di <u>' . esc_html( $imp['ruota'] ) . '</u> il giorno <u>' . esc_html( $imp['data_estrazione'] ) . '</u></div>';
+	echo '<div class="ptab-piede">1° numero estratto sulla ruota di <span class="ptab-evid">' . esc_html( $imp['ruota'] ) . '</span> il giorno <span class="ptab-evid">' . esc_html( $imp['data_estrazione'] ) . '</span></div>';
 	echo '</div>';
 	return ob_get_clean();
 }
