@@ -21,7 +21,7 @@ Documentazione delle configurazioni e delle decisioni relative al server Ubuntu 
 
 ## Repository di codice
 
-- **Ubuntu-Infra** (GitHub): infrastruttura pura — stack `traefik`, stack `wordpress-site`. Nessun codice applicativo, solo configurazione (docker-compose, `.env.example`). Contiene anche questa documentazione.
+- **Ubuntu-Infra** (GitHub): infrastruttura pura — stack `traefik`, stack `wordpress-site`, script di backup (`backup/`). Nessun codice applicativo, solo configurazione (docker-compose, `.env.example`). Contiene anche questa documentazione.
 - **WebFeste** (GitHub): stack `webfeste` (contiene i build context per api/php) + codice applicativo WebFeste.Api, sviluppato con Visual Studio.
 - Entrambi i repository tenuti in locale in `S:\Progetti\Privato`.
 
@@ -29,6 +29,7 @@ Documentazione delle configurazioni e delle decisioni relative al server Ubuntu 
 
 - [networking.md](./networking.md) — reti Docker, Traefik, DNS, diagnostica routing/certificati
 - [backup-restore.md](./backup-restore.md) — backup e restore di WordPress (Akeeba), download dei backup via `scp` o WinSCP, procedura di ripristino in Docker
+- [backup-casa.md](./backup-casa.md) — backup automatico notturno della VPS e copia con storia sul server Proxmox di casa (script in `backup/`)
 - [aggiornamenti.md](./aggiornamenti.md) — come controllare e applicare gli aggiornamenti di WordPress, immagini Docker e Ubuntu
 - [domini-hosting.md](./domini-hosting.md) — stato del consolidamento dominio / hosting / PEC
 - [decisions.md](./decisions.md) — log delle decisioni tecniche con motivazione

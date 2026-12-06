@@ -118,6 +118,8 @@ Nota: il database di WordPress (`paglias_db`) è isolato sulla rete `internal` d
 
 ## Backup del database
 
+Ogni notte un backup automatico salva i database (e i file di WordPress) e il server di casa lo conserva con la storia: vedi [backup-casa.md](./backup-casa.md). I comandi qui sotto servono per un dump al volo.
+
 Il database WordPress (volume Docker named `db_data` dello stack `wordpress-site`) è incluso nel backup Akeeba se il plugin è configurato per il dump integrato (comportamento di default per i backup completi).
 
 Per un backup del DB *indipendente* da Akeeba:

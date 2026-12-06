@@ -1,0 +1,12 @@
+# Sul Proxmox di casa, in /etc/systemd/system/. Ogni giorno alle 07:00, dopo la
+# copia della VPS delle 06:00 (che gira nel container 105, sullo stesso SSD).
+[Unit]
+Description=Seconda copia delle foto sul Toshiba, ogni giorno
+
+[Timer]
+OnCalendar=*-*-* 07:00:00
+RandomizedDelaySec=10m
+Persistent=true
+
+[Install]
+WantedBy=timers.target

@@ -1,0 +1,12 @@
+# Sulla VPS in /etc/systemd/system/. Lo avvia backup-server.timer.
+[Unit]
+Description=Backup notturno di database, file WordPress e volumi Docker
+Wants=docker.service
+After=docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/backup-server.sh
+# Precedenza bassa: i siti restano veloci mentre il backup gira
+Nice=10
+IOSchedulingClass=idle

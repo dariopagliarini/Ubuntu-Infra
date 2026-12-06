@@ -1,0 +1,11 @@
+# Sul Proxmox di casa, in /etc/systemd/system/. Lo avvia copia-foto-usb.timer.
+[Unit]
+Description=Seconda copia delle foto, dall'SSD al disco Toshiba
+RequiresMountsFor=/mnt/dati /mnt/usb
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/copia-foto-usb.sh
+Environment=HOME=/root
+Nice=10
+IOSchedulingClass=idle

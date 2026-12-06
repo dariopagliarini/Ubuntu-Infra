@@ -1,0 +1,13 @@
+# Nel container 105 "backup", in /etc/systemd/system/. Il container e' in ora
+# italiana: alle 06:00 il backup notturno della VPS (02:30 UTC) e' finito.
+[Unit]
+Description=Copia a casa dei backup della VPS, ogni notte
+
+[Timer]
+OnCalendar=*-*-* 06:00:00
+RandomizedDelaySec=10m
+# Se il server di casa era spento, recupera appena si riaccende
+Persistent=true
+
+[Install]
+WantedBy=timers.target

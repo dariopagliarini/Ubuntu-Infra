@@ -1,0 +1,13 @@
+# Nel container 105 "backup", in /etc/systemd/system/. Lo avvia backup-vps.timer.
+[Unit]
+Description=Copia a casa dei backup della VPS
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/backup-vps.sh
+# systemd non imposta HOME: senza, restic non trova la sua cache e rilegge
+# tutto l'archivio a ogni giro
+Environment=HOME=/root
+Nice=10

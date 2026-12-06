@@ -204,6 +204,20 @@ Gli stack `traefik` e `wordpress-site` sono deployati in Portainer col metodo "R
 
 ---
 
+## 2026-12-06 — Backup notturno della VPS, con la storia sul server di casa
+
+**Perché**: lo script `backup-server.sh` (settembre) esisteva sulla VPS ma non era mai stato pianificato (un solo backup, del 2026-09-25), non includeva i file di WordPress e teneva tutto sulla VPS stessa: con la VPS persa o violata, si perdevano anche i backup.
+
+**Come**:
+- VPS: `backup-server.sh` ora archivia anche `/opt/paglias-site/wordpress` (senza `tmp` e i backup Akeeba, che pesano GB), tiene 7 giorni, usa `gzip --rsyncable` e scrive `.completato` se tutto riesce. Lo lancia ogni notte `backup-server.timer` (02:30 UTC).
+- Casa: container LXC 105 `backup` sul Proxmox (Debian 12, non privilegiato), con l'SSD Samsung 860 EVO 1 TB via USB montato sul Proxmox in `/mnt/dati` (etichetta `dati`, `nofail`). Alle 06:00 `backup-vps.sh` scarica `/opt/backups` con rsync e lo salva con restic: 7 giornaliere, 4 settimanali, 12 mensili.
+- Accesso: utente `homebackup` sulla VPS, con la chiave forzata a `rrsync -ro /opt/backups/`. Scarica casa, la VPS non ha chiavi per entrare a casa.
+- Script e procedura nel repository: `backup/` e [backup-casa.md](./backup-casa.md). Prima esistevano solo sulla VPS.
+
+**Note**: la password dell'archivio restic sta anche in 1Password. Nessun avviso automatico se il backup si rompe (variabile `AVVISO_URL` pronta per healthchecks.io). Manca ancora una copia fuori casa. L'SSD conteneva una vecchia partizione NTFS "Ripristino", non più necessaria, cancellata dalla formattazione. Lo stesso SSD tiene le fotografie personali (non sul PC, che è del lavoro), con una seconda copia restic sul disco Toshiba fatta dal Proxmox ogni giorno: vedi [backup-casa.md](./backup-casa.md#fotografie).
+
+---
+
 ## Template per nuove voci
 
 ```markdown

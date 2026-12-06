@@ -1,0 +1,14 @@
+# Sulla VPS in /etc/systemd/system/. La VPS e' in UTC: 02:30 UTC sono le
+# 03:30 in Italia d'inverno, le 04:30 d'estate. Il server di casa scarica alle
+# 06:00 ora italiana, quando il backup e' finito.
+[Unit]
+Description=Backup notturno della VPS
+
+[Timer]
+OnCalendar=*-*-* 02:30:00
+RandomizedDelaySec=10m
+# Se la VPS era spenta all'ora prevista, parte appena si riaccende
+Persistent=true
+
+[Install]
+WantedBy=timers.target

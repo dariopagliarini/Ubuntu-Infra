@@ -1,0 +1,3 @@
+# Script e unita' systemd girano su Linux: sempre a capo LF, anche su Windows
+backup/** text eol=lf
+*.sh text eol=lf
