@@ -152,7 +152,29 @@ journalctl -u backup-server.service --since yesterday --no-pager | tail -n 15
 ls -la /opt/backups
 ```
 
-Per ora nessuno manda un avviso se qualcosa si rompe: bisogna guardare. `backup-vps.sh` ha già pronta la variabile `AVVISO_URL` per un servizio come healthchecks.io, che manda una mail quando il backup non arriva.
+## Avvisi con healthchecks.io
+
+I tre script avvisano [healthchecks.io](https://healthchecks.io) (piano gratuito), che manda una mail se un backup fallisce **o se non arriva proprio**: macchina spenta, timer fermo, disco staccato.
+
+| Controllo su healthchecks.io | Script | Orario atteso (Schedule → Cron) | Fuso | Tolleranza (Grace) |
+|---|---|---|---|---|
+| `vps-backup` | `backup-server.sh` sulla VPS | `30 2 * * *` | UTC | 1 ora |
+| `casa-backup-vps` | `backup-vps.sh` nel container 105 | `0 6 * * *` | Europe/Rome | 1 ora |
+| `casa-foto-toshiba` | `copia-foto-usb.sh` sul Proxmox | `0 7 * * *` | Europe/Rome | 1 ora |
+
+Ogni script, all'inizio, chiama `<indirizzo>/start`. Alla fine chiama `<indirizzo>/<codice di uscita>`: 0 se è andato tutto bene, un altro numero se c'è stato un errore. Lo fa anche quando lo script si ferma prima del previsto. healthchecks.io avvisa quando arriva un codice diverso da 0, oppure quando oltre l'orario e la tolleranza non arriva niente.
+
+L'indirizzo di ogni controllo (`https://hc-ping.com/<uuid>`) non sta nel repository: chi lo conosce può segnare il backup come riuscito. Sta in un file su ogni macchina, letto dallo script:
+
+| Macchina | File |
+|---|---|
+| VPS | `/etc/default/backup-server` |
+| Container 105 | `/etc/default/backup-vps` |
+| Proxmox | `/etc/default/copia-foto-usb` |
+
+Il file contiene una riga, per esempio `AVVISO_URL=https://hc-ping.com/1234abcd-...`. Senza il file lo script funziona lo stesso, ma non avvisa.
+
+I backup vzdump di Proxmox non passano di qui: per quelli c'è il sistema di notifiche di Proxmox (Datacenter → Notifications).
 
 ## Ripristino
 

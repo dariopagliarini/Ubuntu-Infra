@@ -214,7 +214,7 @@ Gli stack `traefik` e `wordpress-site` sono deployati in Portainer col metodo "R
 - Accesso: utente `homebackup` sulla VPS, con la chiave forzata a `rrsync -ro /opt/backups/`. Scarica casa, la VPS non ha chiavi per entrare a casa.
 - Script e procedura nel repository: `backup/` e [backup-casa.md](./backup-casa.md). Prima esistevano solo sulla VPS.
 
-**Note**: la password dell'archivio restic sta anche in 1Password. Nessun avviso automatico se il backup si rompe (variabile `AVVISO_URL` pronta per healthchecks.io). Manca ancora una copia fuori casa. L'SSD conteneva una vecchia partizione NTFS "Ripristino", non più necessaria, cancellata dalla formattazione. Lo stesso SSD tiene le fotografie personali (non sul PC, che è del lavoro), con una seconda copia restic sul disco Toshiba fatta dal Proxmox ogni giorno: vedi [backup-casa.md](./backup-casa.md#fotografie).
+**Note**: la password dell'archivio restic sta anche in 1Password. Avvisi su healthchecks.io per i tre script (aggiunti lo stesso giorno: [backup-casa.md](./backup-casa.md#avvisi-con-healthchecksio)). Manca ancora una copia fuori casa. L'SSD conteneva una vecchia partizione NTFS "Ripristino", non più necessaria, cancellata dalla formattazione. Lo stesso SSD tiene le fotografie personali (non sul PC, che è del lavoro), con una seconda copia restic sul disco Toshiba fatta dal Proxmox ogni giorno: vedi [backup-casa.md](./backup-casa.md#fotografie).
 
 ---
 

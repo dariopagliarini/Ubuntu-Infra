@@ -31,9 +31,11 @@ export RESTIC_PASSWORD_FILE="/root/.restic-password"
 # Oltre quante ore l'ultimo backup della VPS e' "vecchio"
 MAX_ORE=36
 
-# Facoltativo: indirizzo di un servizio di controllo (es. healthchecks.io),
-# avvisato a ogni esito. Vuoto = nessun avviso esterno.
+# Avviso su healthchecks.io: l'indirizzo del controllo sta in
+# /etc/default/backup-vps (AVVISO_URL=https://hc-ping.com/...), fuori dal
+# repository. Senza quel file, nessun avviso.
 AVVISO_URL=""
+[[ -r /etc/default/backup-vps ]] && . /etc/default/backup-vps
 
 ERRORI=0
 log() { echo "[$(date '+%F %T')] $*"; }
@@ -44,7 +46,10 @@ avvisa() {
   curl -fsS -m 10 --retry 3 -o /dev/null "$AVVISO_URL$1" || true
 }
 
+# All'inizio "/start", alla fine il codice di uscita (0 = tutto bene), anche
+# se lo script si ferma prima del previsto
 avvisa /start
+trap 'avvisa "/$?"' EXIT
 mkdir -p "$SPECCHIO"
 
 # 1. Scarico dalla VPS -------------------------------------------------------
@@ -96,8 +101,6 @@ log "Spazio sul disco dei backup: $(df -h /backup | awk 'NR==2 {print $4 " liber
 
 if (( ERRORI > 0 )); then
   log "Terminato con $ERRORI errori"
-  avvisa /fail
   exit 1
 fi
-avvisa ""
 log "Completato"

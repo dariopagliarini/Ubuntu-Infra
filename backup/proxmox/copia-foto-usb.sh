@@ -22,9 +22,25 @@ FOTO="/mnt/dati/backup/foto"
 export RESTIC_REPOSITORY="/mnt/usb/restic-foto"
 export RESTIC_PASSWORD_FILE="/root/.restic-password-foto"
 
+# Avviso su healthchecks.io: l'indirizzo del controllo sta in
+# /etc/default/copia-foto-usb (AVVISO_URL=https://hc-ping.com/...), fuori dal
+# repository. Senza quel file, nessun avviso.
+AVVISO_URL=""
+[[ -r /etc/default/copia-foto-usb ]] && . /etc/default/copia-foto-usb
+
 log() { echo "[$(date '+%F %T')] $*"; }
 ERRORI=0
 fail() { log "ERRORE: $*"; ERRORI=$((ERRORI + 1)); }
+
+avvisa() {
+  [[ -n "$AVVISO_URL" ]] || return 0
+  curl -fsS -m 10 --retry 3 -o /dev/null "$AVVISO_URL$1" || true
+}
+
+# All'inizio "/start", alla fine il codice di uscita (0 = tutto bene), anche
+# se lo script si ferma prima, per esempio con un disco non montato
+avvisa /start
+trap 'avvisa "/$?"' EXIT
 
 # Senza i dischi montati si salverebbe "niente", o si scriverebbe sul disco
 # di sistema al posto del Toshiba

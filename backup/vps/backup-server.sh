@@ -54,6 +54,12 @@ VOLUMES=("feste_dataprotection" "webfeste_letsencrypt" "portainer_data")
 
 # Destinazione remota rclone, es. "dropbox:Backup/ubuntu-ionos"; vuoto = nessuna
 RCLONE_REMOTE=""
+
+# Avviso su healthchecks.io: l'indirizzo del controllo sta in
+# /etc/default/backup-server (AVVISO_URL=https://hc-ping.com/...), fuori dal
+# repository. Senza quel file, nessun avviso.
+AVVISO_URL=""
+[[ -r /etc/default/backup-server ]] && . /etc/default/backup-server
 # ---------------------------------------------------------------------------
 
 STAMP=$(date +%Y-%m-%d_%H%M)
@@ -62,6 +68,16 @@ ERRORS=0
 
 log() { echo "[$(date '+%F %T')] $*"; }
 fail() { log "ERRORE: $*"; ERRORS=$((ERRORS + 1)); }
+
+avvisa() {
+  [[ -n "$AVVISO_URL" ]] || return 0
+  curl -fsS -m 10 --retry 3 -o /dev/null "$AVVISO_URL$1" || true
+}
+
+# All'inizio "/start", alla fine il codice di uscita (0 = tutto bene), anche
+# se lo script si ferma prima del previsto
+avvisa /start
+trap 'avvisa "/$?"' EXIT
 
 umask 027
 mkdir -p "$DEST"
