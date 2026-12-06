@@ -174,7 +174,37 @@ L'indirizzo di ogni controllo (`https://hc-ping.com/<uuid>`) non sta nel reposit
 
 Il file contiene una riga, per esempio `AVVISO_URL=https://hc-ping.com/1234abcd-...`. Senza il file lo script funziona lo stesso, ma non avvisa.
 
-I backup vzdump di Proxmox non passano di qui: per quelli c'è il sistema di notifiche di Proxmox (Datacenter → Notifications).
+### Backup vzdump del Proxmox
+
+Anche i due lavori vzdump avvisano healthchecks.io, con lo script [`vzdump-healthchecks.sh`](../backup/proxmox/vzdump-healthchecks.sh). Non lo lancia un timer: è lo "script hook" di vzdump, impostato in `/etc/vzdump.conf` per tutti i backup. vzdump lo chiama all'inizio e alla fine del lavoro, e per ogni guest. Il lavoro risulta fallito anche se si blocca un solo guest.
+
+| Controllo su healthchecks.io | Lavoro | Cron | Fuso | Grace |
+|---|---|---|---|---|
+| `proxmox-vzdump-ssd` | ogni notte sullo storage `dati` | `0 2 * * *` | Europe/Rome | 1 ora |
+| `proxmox-vzdump-toshiba` | la domenica sullo storage `usbBackup` | `0 4 * * 0` | Europe/Rome | 1 ora |
+
+Lo script capisce quale lavoro sta girando dallo storage di destinazione. Gli indirizzi stanno in `/etc/default/vzdump-healthchecks` sul Proxmox:
+
+```bash
+AVVISO_URL_dati=https://hc-ping.com/...
+AVVISO_URL_usbBackup=https://hc-ping.com/...
+```
+
+Un backup fatto a mano verso uno di questi due storage avvisa anche lui, ed è innocuo. Uno verso altri storage, per esempio `local`, non avvisa.
+
+Installazione, sulla shell del Proxmox, dopo aver copiato lo script in `/root` con `scp`:
+
+```bash
+install -m 755 /root/vzdump-healthchecks.sh /usr/local/bin/
+grep -q '^script:' /etc/vzdump.conf || echo 'script: /usr/local/bin/vzdump-healthchecks.sh' >> /etc/vzdump.conf
+# prova senza fare un backup: segna "iniziato" e "riuscito" sui due controlli
+for s in dati usbBackup; do
+  STOREID=$s /usr/local/bin/vzdump-healthchecks.sh job-start
+  STOREID=$s /usr/local/bin/vzdump-healthchecks.sh job-end
+done
+```
+
+Il sistema di notifiche di Proxmox (Datacenter → Notifications) resta com'è. Di suo manda le mail a `root@pam` attraverso il server di posta locale. Con healthchecks.io gli avvisi arrivano tutti nello stesso posto, ed è segnalato anche un backup che non parte proprio.
 
 ## Ripristino
 
