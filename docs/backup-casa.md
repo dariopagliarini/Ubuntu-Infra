@@ -16,6 +16,9 @@ VPS Ionos (UTC)                                   Proxmox di casa, container 105
 | Disco dei backup a casa | SSD Samsung 860 EVO 1 TB via USB, etichetta `dati`, montato sul Proxmox in `/mnt/dati`; la cartella `/mnt/dati/backup` è `/backup` nel container 105 |
 | Password dell'archivio restic | `/root/.restic-password` nel container 105, **e in 1Password** ("restic backup casa") |
 | Fotografie | sull'SSD in `/mnt/dati/backup/foto`, seconda copia sul Toshiba: vedi [Fotografie](#fotografie) |
+| Secondo disco | Toshiba 320 GB via USB, montato sul Proxmox in `/mnt/usb` (per UUID in `/etc/fstab`) |
+
+**Prese USB: l'SSD va sulla USB 3, il Toshiba sulla USB-C.** I due dischi hanno lo stesso adattatore JMicron (`152d:0583`, anche lo stesso numero di serie). Il 2026-12-06 sono stati provati invertiti: sulla USB 3 il Toshiba non risponde e il sistema lo mette fuori uso (`Device offlined` in `dmesg`). Disattivare UAS (`usb_storage quirks=152d:0583:u`) non serve: vale per entrambi gli adattatori, e senza UAS è l'SSD a non funzionare sulla USB 3.
 
 ## Cosa c'è in ogni backup della VPS
 
@@ -208,10 +211,26 @@ Le prime foto (3,8 GB, il 2026-12-06) erano nella cartella `wordpress/tmp` della
 
 ## Backup di VM e container del Proxmox
 
-Un solo lavoro vzdump (Datacenter → Backup, `/etc/pve/jobs.cfg`): ogni notte alle **02:00**, tutti i guest (`all 1`), sullo storage **`dati`** (l'SSD, `/mnt/dati/dump`), con `keep-daily=7, keep-weekly=4`.
+Due lavori vzdump (Datacenter → Backup, `/etc/pve/jobs.cfg`), tutti i guest (`all 1`), su due dischi diversi:
 
-Lo storage `dati` è registrato con `is_mountpoint yes`: se l'SSD non è montato, Proxmox non scrive i backup sul disco di sistema.
+| Lavoro | Quando | Storage | Copie tenute |
+|---|---|---|---|
+| Giornaliero | ogni notte alle **02:00** | **`dati`** (l'SSD, `/mnt/dati/dump`) | `keep-daily=7, keep-weekly=4` |
+| Settimanale | la domenica alle **04:00** | **`usbBackup`** (il Toshiba, `/mnt/usb/backup/dump`) | `keep-last=1` |
 
-Fino al 2026-12-06 i backup andavano sul Toshiba (`usbBackup`, `/mnt/usb/backup`), con due lavori: ogni notte e la domenica. La regola di pulizia di un lavoro vale per tutti i backup dello stesso guest sullo stesso storage, quindi quella della domenica (`keep-weekly=4`) cancellava i giornalieri della settimana. Inoltre la VM 100 pesa circa 13 GB a backup, e il Toshiba non avrebbe avuto spazio per tutte le copie. I backup vecchi sul Toshiba si cancellano quando sull'SSD ce ne sono 7 nuovi.
+Il settimanale serve se si rompe l'SSD: senza, tutti i backup dei guest starebbero su un solo disco. Tiene una sola copia (circa 17 GB) per lasciare spazio alle foto sul Toshiba. Le due regole di pulizia non si disturbano, perché Proxmox applica quella di un lavoro solo ai backup sul suo storage.
+
+Il lavoro settimanale si crea dalla shell del Proxmox:
+
+```bash
+pvesm set usbBackup --is_mountpoint /mnt/usb
+pvesh create /cluster/backup --schedule "sun 04:00" --storage usbBackup --all 1 \
+  --mode snapshot --compress zstd --prune-backups keep-last=1 \
+  --comment "Copia settimanale sul Toshiba"
+```
+
+Entrambi gli storage sono registrati con `is_mountpoint`: se il disco non è montato, Proxmox non scrive i backup sul disco di sistema.
+
+Fino al 2026-12-06 i backup andavano solo sul Toshiba, con due lavori sullo stesso storage: ogni notte e la domenica. La regola di pulizia di un lavoro vale per tutti i backup dello stesso guest sullo stesso storage, quindi quella della domenica (`keep-weekly=4`) cancellava i giornalieri della settimana. Inoltre la VM 100 pesa circa 13 GB a backup, e il Toshiba non avrebbe avuto spazio per tutte le copie. I backup vecchi rimasti sul Toshiba (dal 15 novembre al 5 dicembre) li cancella la prima esecuzione del settimanale, il 2026-12-13, con `keep-last=1`: a quel punto sull'SSD ci sono già 8 giornalieri.
 
 I mount point del container 105 (`/backup` = `/mnt/dati/backup`) non entrano nel backup vzdump: viene salvato solo il container (sistema, script, chiavi, password restic).
